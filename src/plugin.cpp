@@ -54,14 +54,14 @@ namespace
     }
 }
 
-bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* pszError, size_t nMaxlen, bool bLate)
+bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* pszError, size_t uMaxlen, bool bLate)
 {
     SOURCE2MOD_SAVEVARS();
 
     if (!g_pSource2ModNatives || !g_pSource2ModHooks || !g_pSource2ModClients)
     {
-        if (pszError && nMaxlen)
-            g_pSource2ModAPI->Format(pszError, nMaxlen, "the core is missing an interface this plugin needs (natives, hooks, clients): update Source2Mod");
+        if (pszError && uMaxlen)
+            g_pSource2ModAPI->Format(pszError, uMaxlen, "the core is missing an interface this plugin needs (natives, hooks, clients): update Source2Mod");
         return false;
     }
 
@@ -71,7 +71,7 @@ bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* pszError, size_t nMaxlen,
     g_pSource2ModHooks->Hook(HookPoint::GameServerSteamAPIDeactivated, HookTarget::All(), { this, &SteamWorksPlugin::OnDeactivated });
 
     g_pGCManager = new GCManager();
-    if (!g_pGCManager->Init(pszError, nMaxlen))
+    if (!g_pGCManager->Init(pszError, uMaxlen))
     {
         delete g_pGCManager;
         g_pGCManager = nullptr;
@@ -100,7 +100,7 @@ bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* pszError, size_t nMaxlen,
     return true;
 }
 
-bool SteamWorksPlugin::Unload(char* pszError, size_t nMaxlen)
+bool SteamWorksPlugin::Unload(char* pszError, size_t uMaxlen)
 {
     UnregisterCallbacks();
     m_listeners.clear();
@@ -124,10 +124,10 @@ void* SteamWorksPlugin::OnSource2ModQuery(const char* pszIface, int* pRet)
     return nullptr;
 }
 
-void SteamWorksPlugin::OnPluginUnload(PluginId nId, const char* pszName)
+void SteamWorksPlugin::OnPluginUnload(PluginId iId, const char* pszName)
 {
-    ForgetScript(nId);
-    ForgetGeneratedCalls(nId);
+    ForgetScript(iId);
+    ForgetGeneratedCalls(iId);
 }
 
 HookReturn<void> SteamWorksPlugin::LogOnAnonymousPre(FunctionContext& ctx, bool bPost)
@@ -338,17 +338,17 @@ ISteamGameCoordinator* SteamWorksPlugin::GameCoordinator()
     return g_pGCManager->GetGC();
 }
 
-bool SteamWorksPlugin::InjectGCMessage(uint32 nMsgType, const void* pData, uint32 nSize)
+bool SteamWorksPlugin::InjectGCMessage(uint32 uMsgType, const void* pData, uint32 uSize)
 {
-    return g_pGCManager->SendRaw(nMsgType, std::string(static_cast<const char*>(pData), nSize));
+    return g_pGCManager->SendRaw(uMsgType, std::string(static_cast<const char*>(pData), uSize));
 }
 
-bool SteamWorksPlugin::SendGCMessage(uint32_t nMsg, const void* pBody, size_t nSize, void (*pfnOnDelivered)(void*), void* pContext)
+bool SteamWorksPlugin::SendGCMessage(uint32_t uMsg, const void* pBody, size_t uSize, void (*pfnOnDelivered)(void*), void* pContext)
 {
     std::function<void()> done;
     if (pfnOnDelivered)
         done = [pfnOnDelivered, pContext]() { pfnOnDelivered(pContext); };
-    return g_pGCManager->Send(nMsg, pBody, nSize, std::move(done));
+    return g_pGCManager->Send(uMsg, pBody, uSize, std::move(done));
 }
 
 void SteamWorksPlugin::AfterGCQueued(void (*pfnFn)(void*), void* pContext)
@@ -376,9 +376,9 @@ void SteamWorksPlugin::RemoveListener(ISteamWorksListener* pListener)
     g_pGCManager->RemoveListener(pListener);
 }
 
-uint32 SteamWorksPlugin::OwnerOf(uint32 nAccountId) const
+uint32 SteamWorksPlugin::OwnerOf(uint32 uAccountId) const
 {
-    const auto it = m_owners.find(nAccountId);
+    const auto it = m_owners.find(uAccountId);
     return it != m_owners.end() ? it->second : 0;
 }
 

@@ -60,10 +60,10 @@ namespace
 
     std::vector<std::shared_ptr<DeliveredCallback>> g_delivered;
 
-    const char* Str(IPluginContext* pCtx, cell_t nAddr)
+    const char* Str(IPluginContext* pCtx, cell_t iAddr)
     {
         char* s = nullptr;
-        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? s : "";
+        return pCtx->LocalToString(iAddr, &s) == SP_ERROR_NONE && s ? s : "";
     }
 
     // SendMessageToGC(msgType, data, length)
@@ -75,12 +75,12 @@ namespace
         return gc->SendMessage(static_cast<uint32>(pParams[1]), Str(pCtx, pParams[2]), static_cast<uint32>(pParams[3]));
     }
 
-    std::function<void()> DeliveredFn(IPluginContext* pCtx, cell_t nCallback, cell_t nValue)
+    std::function<void()> DeliveredFn(IPluginContext* pCtx, cell_t iCallback, cell_t iValue)
     {
-        IPluginFunction* fn = nCallback && nCallback != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(nCallback)) : nullptr;
+        IPluginFunction* fn = iCallback && iCallback != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(iCallback)) : nullptr;
         if (!fn)
             return nullptr;
-        auto entry = std::make_shared<DeliveredCallback>(DeliveredCallback{ g_pSource2ModNatives->GetScriptPlugin(pCtx), fn, nValue });
+        auto entry = std::make_shared<DeliveredCallback>(DeliveredCallback{ g_pSource2ModNatives->GetScriptPlugin(pCtx), fn, iValue });
         g_delivered.push_back(entry);
         return [entry]()
         {
@@ -144,11 +144,11 @@ void RegisterGCNatives()
     g_pSource2ModNatives->AddNatives(g_natives);
 }
 
-void ForgetGCScript(PluginId nId)
+void ForgetGCScript(PluginId iId)
 {
     for (auto& entry : g_delivered)
     {
-        if (entry->owner == nId)
+        if (entry->owner == iId)
             entry->fn = nullptr;
     }
 }

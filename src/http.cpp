@@ -125,15 +125,15 @@ namespace
         return type;
     }
 
-    Request* Read(IPluginContext* pCtx, cell_t nHandle)
+    Request* Read(IPluginContext* pCtx, cell_t iHandle)
     {
-        return static_cast<Request*>(g_pSource2ModNatives->ReadHandle(pCtx, nHandle, RequestType()));
+        return static_cast<Request*>(g_pSource2ModNatives->ReadHandle(pCtx, iHandle, RequestType()));
     }
 
-    const char* Str(IPluginContext* pCtx, cell_t nAddr)
+    const char* Str(IPluginContext* pCtx, cell_t iAddr)
     {
         char* s = nullptr;
-        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? s : "";
+        return pCtx->LocalToString(iAddr, &s) == SP_ERROR_NONE && s ? s : "";
     }
 
     std::string FullPath(const char* pszPath)
@@ -141,9 +141,9 @@ namespace
         return std::string(g_pSource2ModPaths->GameDirectory()) + "/" + pszPath;
     }
 
-    IPluginFunction* Fn(IPluginContext* pCtx, cell_t nId)
+    IPluginFunction* Fn(IPluginContext* pCtx, cell_t iId)
     {
-        return nId && nId != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(nId)) : nullptr;
+        return iId && iId != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(iId)) : nullptr;
     }
 
     // Everything but the constructor: (request, ...).

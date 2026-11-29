@@ -89,10 +89,10 @@ namespace
         const void* GetBody() const override { return m_bChanged ? m_Rebuilt.data() + m_nBodyOffset : m_Data.data() + m_nBodyOffset; }
         size_t GetBodySize() const override { return (m_bChanged ? m_Rebuilt.size() : m_Data.size()) - m_nBodyOffset; }
 
-        void SetBody(const void* pBody, size_t nSize) override
+        void SetBody(const void* pBody, size_t uSize) override
         {
             std::string rebuilt(m_Data.data(), m_nBodyOffset);
-            rebuilt.append(static_cast<const char*>(pBody), nSize);
+            rebuilt.append(static_cast<const char*>(pBody), uSize);
             m_Rebuilt = std::move(rebuilt);
             m_bChanged = true;
         }
@@ -120,13 +120,13 @@ GCManager::~GCManager()
     m_Queue.clear();
 }
 
-bool GCManager::Init(char* pszError, size_t nMaxlength)
+bool GCManager::Init(char* pszError, size_t uMaxlength)
 {
     // CCSGCServerSystem* g_pCSGCServerSystem
     g_pCSGCServerSystem = reinterpret_cast<CCSGCServerSystem*>(g_pSource2ModGameSystems->FindByName("CCSGCServerSystem"));
     if (!g_pCSGCServerSystem)
     {
-        g_pSource2ModAPI->Format(pszError, nMaxlength, "Failed to get g_pCSGCServerSystem");
+        g_pSource2ModAPI->Format(pszError, uMaxlength, "Failed to get g_pCSGCServerSystem");
         return false;
     }
 
@@ -140,7 +140,7 @@ bool GCManager::Init(char* pszError, size_t nMaxlength)
             || !g_pSource2ModHooks->Hook(HookPoint::Function(m_pfnRegisterCallback), HookTarget::All(), { this, &GCManager::SteamAPI_RegisterCallback })
             || !g_pSource2ModHooks->Hook(HookPoint::Function(m_pfnUnregisterCallback), HookTarget::All(), { this, &GCManager::SteamAPI_UnregisterCallback }))
         {
-            g_pSource2ModAPI->Format(pszError, nMaxlength, "Failed to hook SteamAPI_RegisterCallback");
+            g_pSource2ModAPI->Format(pszError, uMaxlength, "Failed to hook SteamAPI_RegisterCallback");
             return false;
         }
     }
@@ -152,7 +152,7 @@ bool GCManager::Init(char* pszError, size_t nMaxlength)
         m_pfnRetrieveMessage = g_pSource2ModFunctions->Find("ISteamGameCoordinator::RetrieveMessage");
         if (!m_pfnSendMessage || !m_pfnIsMessageAvailable || !m_pfnRetrieveMessage)
         {
-            g_pSource2ModAPI->Format(pszError, nMaxlength, "gamedata/steamworks.json has no ISteamGameCoordinator entries");
+            g_pSource2ModAPI->Format(pszError, uMaxlength, "gamedata/steamworks.json has no ISteamGameCoordinator entries");
             return false;
         }
     }
@@ -227,7 +227,7 @@ void GCManager::RemoveListener(ISteamWorksListener* pListener)
     std::erase(m_Listeners, pListener);
 }
 
-bool GCManager::SendRaw(uint32_t nMsgFlagged, std::string strData, std::function<void()> onDelivered)
+bool GCManager::SendRaw(uint32_t uMsgFlagged, std::string strData, std::function<void()> onDelivered)
 {
     if (!CanSend())
     {
@@ -242,21 +242,21 @@ bool GCManager::SendRaw(uint32_t nMsgFlagged, std::string strData, std::function
     }
 
     Message& msg = m_Queue.emplace_back();
-    msg.m_eMsg = nMsgFlagged;
+    msg.m_eMsg = uMsgFlagged;
     msg.m_Data = std::move(strData);
     msg.m_OnDelivered = std::move(onDelivered);
     return true;
 }
 
-bool GCManager::Send(uint32_t nMsg, const void* pBody, size_t nBodySize, std::function<void()> onDelivered)
+bool GCManager::Send(uint32_t uMsg, const void* pBody, size_t uBodySize, std::function<void()> onDelivered)
 {
     GCSDK::ProtoBufMsgHeader_t hdr;
-    hdr.m_EMsgFlagged = nMsg | GCSDK::k_EMsgProtoBufFlag;
+    hdr.m_EMsgFlagged = uMsg | GCSDK::k_EMsgProtoBufFlag;
     hdr.m_cubProtoBufExtHdr = 0;
 
-    std::string data(sizeof(hdr) + nBodySize, '\0');
+    std::string data(sizeof(hdr) + uBodySize, '\0');
     std::memcpy(data.data(), &hdr, sizeof(hdr));
-    std::memcpy(data.data() + sizeof(hdr), pBody, nBodySize);
+    std::memcpy(data.data() + sizeof(hdr), pBody, uBodySize);
 
     return SendRaw(hdr.m_EMsgFlagged, std::move(data), std::move(onDelivered));
 }
@@ -342,21 +342,21 @@ void GCManager::PullRealMessages(ISteamGameCoordinator* pGC)
     m_bPulling = false;
 }
 
-bool GCManager::ProcessRealMessage(uint32_t nMsg, std::string& strData)
+bool GCManager::ProcessRealMessage(uint32_t uMsg, std::string& strData)
 {
     // Dropping or rewriting what the game reads is the same fake as adding to it
     const bool bFake = !g_pSource2ModAPI->FollowsServerGuidelines();
 
     m_pCurrent = &strData;
-    const cell_t result = FireForResult("SteamWorks_GCRetrieveMessage", static_cast<int>(nMsg), strData.c_str(), static_cast<int>(strData.size()), static_cast<int>(strData.size()));
+    const cell_t result = FireForResult("SteamWorks_GCRetrieveMessage", static_cast<int>(uMsg), strData.c_str(), static_cast<int>(strData.size()), static_cast<int>(strData.size()));
     m_pCurrent = nullptr;
     if (result != k_EGCResultOK && bFake)
         return false;
 
-    if ((nMsg & GCSDK::k_EMsgProtoBufFlag) == 0)
+    if ((uMsg & GCSDK::k_EMsgProtoBufFlag) == 0)
         return true;
 
-    const uint32_t eMsgId = nMsg & ~GCSDK::k_EMsgProtoBufFlag;
+    const uint32_t eMsgId = uMsg & ~GCSDK::k_EMsgProtoBufFlag;
 
     FramedMessage msg(strData);
     if (!msg.IsValid())

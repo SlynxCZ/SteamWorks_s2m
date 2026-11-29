@@ -44,14 +44,14 @@
 
 using namespace SourcePawn;
 
-void ForgetGCScript(PluginId nId);
+void ForgetGCScript(PluginId iId);
 
 namespace
 {
-    PublishedFileId_t ItemId(IPluginContext* pCtx, cell_t nAddr)
+    PublishedFileId_t ItemId(IPluginContext* pCtx, cell_t iAddr)
     {
         char* s = nullptr;
-        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? std::strtoull(s, nullptr, 10) : 0;
+        return pCtx->LocalToString(iAddr, &s) == SP_ERROR_NONE && s ? std::strtoull(s, nullptr, 10) : 0;
     }
 
     struct DetailsQuery
@@ -159,8 +159,8 @@ void UnregisterUGCCallbacks()
     g_queries.clear();
 }
 
-void ForgetScript(PluginId nId)
+void ForgetScript(PluginId iId)
 {
-    ForgetGCScript(nId);
-    std::erase_if(g_queries, [nId](const auto& q) { return q->owner == nId; });
+    ForgetGCScript(iId);
+    std::erase_if(g_queries, [iId](const auto& q) { return q->owner == iId; });
 }

@@ -51,12 +51,12 @@ public:
 	GCManager();
 	~GCManager();
 
-	bool Init(char* pszError, size_t nMaxlength);
+	bool Init(char* pszError, size_t uMaxlength);
 
 	// Refused under FollowCS2ServerGuidelines. onDelivered runs the frame after the game read the message
-	bool Send(uint32_t nMsg, const void* pBody, size_t nBodySize, std::function<void()> onDelivered = nullptr);
+	bool Send(uint32_t uMsg, const void* pBody, size_t uBodySize, std::function<void()> onDelivered = nullptr);
 	// The same, bytes as RetrieveMessage gives them
-	bool SendRaw(uint32_t nMsgFlagged, std::string strData, std::function<void()> onDelivered = nullptr);
+	bool SendRaw(uint32_t uMsgFlagged, std::string strData, std::function<void()> onDelivered = nullptr);
 	// Runs the frame after the game read every message queued so far
 	void AfterQueued(std::function<void()> fn);
 	void OnFrame();
@@ -86,7 +86,7 @@ private:
 	void Attach();
 	void Detach();
 	void PullRealMessages(ISteamGameCoordinator* pGC);
-	bool ProcessRealMessage(uint32_t nMsg, std::string& strData);
+	bool ProcessRealMessage(uint32_t uMsg, std::string& strData);
 
 private: // Hooks
 	HookReturn<void> SteamAPI_RegisterCallback(FunctionContext& ctx, bool bPost);

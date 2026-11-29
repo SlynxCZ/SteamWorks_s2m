@@ -78,12 +78,12 @@ class SteamWorksPlugin final : public ISource2ModPlugin,
                                public ISteamWorks
 {
 public:
-    bool Load(ISource2ModAPI* api, char* pszError, size_t nMaxlen, bool bLate) override;
-    bool Unload(char* pszError, size_t nMaxlen) override;
+    bool Load(ISource2ModAPI* api, char* pszError, size_t uMaxlen, bool bLate) override;
+    bool Unload(char* pszError, size_t uMaxlen) override;
 
     // ISource2ModListener
     void* OnSource2ModQuery(const char* pszIface, int* pRet) override;
-    void OnPluginUnload(PluginId nId, const char* pszName) override;
+    void OnPluginUnload(PluginId iId, const char* pszName) override;
 
     // ISteamWorks
     bool IsLoaded() const override;
@@ -98,15 +98,15 @@ public:
     ISteamNetworkingSockets* NetworkingSockets() override;
     ISteamNetworkingMessages* NetworkingMessages() override;
     ISteamGameCoordinator* GameCoordinator() override;
-    bool InjectGCMessage(uint32 nMsgType, const void* pData, uint32 nSize) override;
-    bool SendGCMessage(uint32_t nMsg, const void* pBody, size_t nSize, void (*pfnOnDelivered)(void*), void* pContext) override;
+    bool InjectGCMessage(uint32 uMsgType, const void* pData, uint32 uSize) override;
+    bool SendGCMessage(uint32_t uMsg, const void* pBody, size_t uSize, void (*pfnOnDelivered)(void*), void* pContext) override;
     void AfterGCQueued(void (*pfnFn)(void*), void* pContext) override;
     bool HasGCSession() const override;
     void AddListener(ISteamWorksListener* pListener) override;
     void RemoveListener(ISteamWorksListener* pListener) override;
 
     /// Who owns the game a client plays, by the client's account id; 0 before Steam said.
-    uint32 OwnerOf(uint32 nAccountId) const;
+    uint32 OwnerOf(uint32 uAccountId) const;
 
     const char* GetAuthor() override;
     const char* GetName() override;
@@ -158,10 +158,10 @@ void RegisterGCNatives();
 void RegisterHTTPNatives();
 void RegisterUGCNatives();
 void RegisterGeneratedNatives();
-void ForgetGeneratedCalls(PluginId nId);
+void ForgetGeneratedCalls(PluginId iId);
 void ClearGeneratedCalls();
 void RegisterUGCCallbacks();
 void UnregisterUGCCallbacks();
 
 /// Callbacks of a script that goes must not be called any more.
-void ForgetScript(PluginId nId);
+void ForgetScript(PluginId iId);
