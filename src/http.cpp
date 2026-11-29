@@ -78,27 +78,27 @@ namespace
                 steam->ReleaseHTTPRequest(http);
         }
 
-        void PushContext(IPluginFunction* fn) const
+        void PushContext(IPluginFunction* pFn) const
         {
-            fn->PushCell(data1);
-            fn->PushCell(data2);
+            pFn->PushCell(data1);
+            pFn->PushCell(data2);
         }
 
-        void OnCompleted(HTTPRequestCompleted_t* result, bool failure)
+        void OnCompleted(HTTPRequestCompleted_t* pResult, bool bFailure)
         {
             if (!onCompleted)
                 return;
             onCompleted->PushCell(handle);
-            onCompleted->PushCell(failure);
-            onCompleted->PushCell(result->m_bRequestSuccessful);
-            onCompleted->PushCell(result->m_eStatusCode);
+            onCompleted->PushCell(bFailure);
+            onCompleted->PushCell(pResult->m_bRequestSuccessful);
+            onCompleted->PushCell(pResult->m_eStatusCode);
             PushContext(onCompleted);
             onCompleted->Execute(nullptr);
         }
 
-        void OnStreamHeaders(HTTPRequestHeadersReceived_t* result)
+        void OnStreamHeaders(HTTPRequestHeadersReceived_t* pResult)
         {
-            if (result->m_hRequest != http || !onHeaders)
+            if (pResult->m_hRequest != http || !onHeaders)
                 return;
             onHeaders->PushCell(handle);
             onHeaders->PushCell(false);
@@ -106,14 +106,14 @@ namespace
             onHeaders->Execute(nullptr);
         }
 
-        void OnStreamData(HTTPRequestDataReceived_t* result)
+        void OnStreamData(HTTPRequestDataReceived_t* pResult)
         {
-            if (result->m_hRequest != http || !onData)
+            if (pResult->m_hRequest != http || !onData)
                 return;
             onData->PushCell(handle);
             onData->PushCell(false);
-            onData->PushCell(static_cast<cell_t>(result->m_cOffset));
-            onData->PushCell(static_cast<cell_t>(result->m_cBytesReceived));
+            onData->PushCell(static_cast<cell_t>(pResult->m_cOffset));
+            onData->PushCell(static_cast<cell_t>(pResult->m_cBytesReceived));
             PushContext(onData);
             onData->Execute(nullptr);
         }
@@ -125,25 +125,25 @@ namespace
         return type;
     }
 
-    Request* Read(IPluginContext* ctx, cell_t handle)
+    Request* Read(IPluginContext* pCtx, cell_t nHandle)
     {
-        return static_cast<Request*>(g_pSource2ModNatives->ReadHandle(ctx, handle, RequestType()));
+        return static_cast<Request*>(g_pSource2ModNatives->ReadHandle(pCtx, nHandle, RequestType()));
     }
 
-    const char* Str(IPluginContext* ctx, cell_t addr)
+    const char* Str(IPluginContext* pCtx, cell_t nAddr)
     {
         char* s = nullptr;
-        return ctx->LocalToString(addr, &s) == SP_ERROR_NONE && s ? s : "";
+        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? s : "";
     }
 
-    std::string FullPath(const char* path)
+    std::string FullPath(const char* pszPath)
     {
-        return std::string(g_pSource2ModPaths->GameDirectory()) + "/" + path;
+        return std::string(g_pSource2ModPaths->GameDirectory()) + "/" + pszPath;
     }
 
-    IPluginFunction* Fn(IPluginContext* ctx, cell_t id)
+    IPluginFunction* Fn(IPluginContext* pCtx, cell_t nId)
     {
-        return id && id != -1 ? ctx->GetFunctionById(static_cast<funcid_t>(id)) : nullptr;
+        return nId && nId != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(nId)) : nullptr;
     }
 
     // Everything but the constructor: (request, ...).
@@ -154,17 +154,17 @@ namespace
         return 0;
 
     // Request(method, url)
-    cell_t N_Create(IPluginContext* ctx, const cell_t* params)
+    cell_t N_Create(IPluginContext* pCtx, const cell_t* pParams)
     {
         ISteamHTTP* steam = SteamGameServerHTTP();
         if (!steam)
             return 0;
-        HTTPRequestHandle http = steam->CreateHTTPRequest(static_cast<EHTTPMethod>(params[1]), Str(ctx, params[2]));
+        HTTPRequestHandle http = steam->CreateHTTPRequest(static_cast<EHTTPMethod>(pParams[1]), Str(pCtx, pParams[2]));
         if (http == INVALID_HTTPREQUEST_HANDLE)
             return 0;
         auto* r = new Request();
         r->http = http;
-        r->handle = g_pSource2ModNatives->CreateHandle(RequestType(), r, ctx);
+        r->handle = g_pSource2ModNatives->CreateHandle(RequestType(), r, pCtx);
         if (!r->handle)
         {
             delete r;
@@ -227,10 +227,10 @@ namespace
         return 1;
     }
 
-    cell_t Send(Request* r, ISteamHTTP* steam, bool stream)
+    cell_t Send(Request* r, ISteamHTTP* pSteam, bool bStream)
     {
         SteamAPICall_t call = k_uAPICallInvalid;
-        const bool ok = stream ? steam->SendHTTPRequestAndStreamResponse(r->http, &call) : steam->SendHTTPRequest(r->http, &call);
+        const bool ok = bStream ? pSteam->SendHTTPRequestAndStreamResponse(r->http, &call) : pSteam->SendHTTPRequest(r->http, &call);
         if (!ok || call == k_uAPICallInvalid)
             return 0;
         r->completed.Set(call, r, &Request::OnCompleted);

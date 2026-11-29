@@ -50,12 +50,12 @@ namespace
     }
 
     // GetClientOwnerAuthID(slot, &owner)
-    cell_t N_GetClientOwnerAuthID(IPluginContext* ctx, const cell_t* params)
+    cell_t N_GetClientOwnerAuthID(IPluginContext* pCtx, const cell_t* pParams)
     {
         cell_t* out = nullptr;
-        if (ctx->LocalToPhysAddr(params[2], &out) != SP_ERROR_NONE)
+        if (pCtx->LocalToPhysAddr(pParams[2], &out) != SP_ERROR_NONE)
             return 0;
-        const std::string id = g_pSource2ModClients->GetAuthId(CPlayerSlot(params[1]), SOURCE2MOD_AUTHID_STEAMID64, false);
+        const std::string id = g_pSource2ModClients->GetAuthId(CPlayerSlot(pParams[1]), SOURCE2MOD_AUTHID_STEAMID64, false);
         *out = static_cast<cell_t>(g_Plugin.OwnerOf(CSteamID(static_cast<uint64>(std::strtoull(id.c_str(), nullptr, 10))).GetAccountID()));
         return *out != 0;
     }

@@ -60,27 +60,27 @@ namespace
 
     std::vector<std::shared_ptr<DeliveredCallback>> g_delivered;
 
-    const char* Str(IPluginContext* ctx, cell_t addr)
+    const char* Str(IPluginContext* pCtx, cell_t nAddr)
     {
         char* s = nullptr;
-        return ctx->LocalToString(addr, &s) == SP_ERROR_NONE && s ? s : "";
+        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? s : "";
     }
 
     // SendMessageToGC(msgType, data, length)
-    cell_t N_SendMessageToGC(IPluginContext* ctx, const cell_t* params)
+    cell_t N_SendMessageToGC(IPluginContext* pCtx, const cell_t* pParams)
     {
         ISteamGameCoordinator* gc = g_pGCManager->GetGC();
         if (!gc)
             return k_EGCResultNotLoggedOn;
-        return gc->SendMessage(static_cast<uint32>(params[1]), Str(ctx, params[2]), static_cast<uint32>(params[3]));
+        return gc->SendMessage(static_cast<uint32>(pParams[1]), Str(pCtx, pParams[2]), static_cast<uint32>(pParams[3]));
     }
 
-    std::function<void()> DeliveredFn(IPluginContext* ctx, cell_t callback, cell_t value)
+    std::function<void()> DeliveredFn(IPluginContext* pCtx, cell_t nCallback, cell_t nValue)
     {
-        IPluginFunction* fn = callback && callback != -1 ? ctx->GetFunctionById(static_cast<funcid_t>(callback)) : nullptr;
+        IPluginFunction* fn = nCallback && nCallback != -1 ? pCtx->GetFunctionById(static_cast<funcid_t>(nCallback)) : nullptr;
         if (!fn)
             return nullptr;
-        auto entry = std::make_shared<DeliveredCallback>(DeliveredCallback{ g_pSource2ModNatives->GetScriptPlugin(ctx), fn, value });
+        auto entry = std::make_shared<DeliveredCallback>(DeliveredCallback{ g_pSource2ModNatives->GetScriptPlugin(pCtx), fn, nValue });
         g_delivered.push_back(entry);
         return [entry]()
         {
@@ -94,26 +94,26 @@ namespace
     }
 
     // InjectGCMessage(msgType, data, length, onDelivered, value)
-    cell_t N_InjectGCMessage(IPluginContext* ctx, const cell_t* params)
+    cell_t N_InjectGCMessage(IPluginContext* pCtx, const cell_t* pParams)
     {
-        std::string data(Str(ctx, params[2]), static_cast<size_t>(params[3]));
-        return g_pGCManager->SendRaw(static_cast<uint32>(params[1]), std::move(data), DeliveredFn(ctx, params[4], params[5]));
+        std::string data(Str(pCtx, pParams[2]), static_cast<size_t>(pParams[3]));
+        return g_pGCManager->SendRaw(static_cast<uint32>(pParams[1]), std::move(data), DeliveredFn(pCtx, pParams[4], pParams[5]));
     }
 
     // InjectGCProtoMessage(msgId, body, length, onDelivered, value)
-    cell_t N_InjectGCProtoMessage(IPluginContext* ctx, const cell_t* params)
+    cell_t N_InjectGCProtoMessage(IPluginContext* pCtx, const cell_t* pParams)
     {
-        return g_pGCManager->Send(static_cast<uint32>(params[1]), Str(ctx, params[2]), static_cast<size_t>(params[3]), DeliveredFn(ctx, params[4], params[5]));
+        return g_pGCManager->Send(static_cast<uint32>(pParams[1]), Str(pCtx, pParams[2]), static_cast<size_t>(pParams[3]), DeliveredFn(pCtx, pParams[4], pParams[5]));
     }
 
     // GetGCMessage(buffer, maxlen): the message of the forward running now, bytes as they are.
-    cell_t N_GetGCMessage(IPluginContext* ctx, const cell_t* params)
+    cell_t N_GetGCMessage(IPluginContext* pCtx, const cell_t* pParams)
     {
         const std::string* current = g_pGCManager->Current();
         char* out = nullptr;
-        if (!current || ctx->LocalToString(params[1], &out) != SP_ERROR_NONE || !out)
+        if (!current || pCtx->LocalToString(pParams[1], &out) != SP_ERROR_NONE || !out)
             return 0;
-        const size_t length = (std::min)(current->size(), static_cast<size_t>(params[2]));
+        const size_t length = (std::min)(current->size(), static_cast<size_t>(pParams[2]));
         std::memcpy(out, current->data(), length);
         return static_cast<cell_t>(length);
     }
@@ -144,11 +144,11 @@ void RegisterGCNatives()
     g_pSource2ModNatives->AddNatives(g_natives);
 }
 
-void ForgetGCScript(PluginId id)
+void ForgetGCScript(PluginId nId)
 {
     for (auto& entry : g_delivered)
     {
-        if (entry->owner == id)
+        if (entry->owner == nId)
             entry->fn = nullptr;
     }
 }

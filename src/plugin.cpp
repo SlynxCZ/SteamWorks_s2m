@@ -46,22 +46,22 @@ namespace
 {
     // A forward fired only when somebody listens: finding one is a map lookup.
     template <typename... A>
-    void Fire(const char* name, A&&... args)
+    void Fire(const char* pszName, A&&... args)
     {
-        ISource2ModScriptForward* forward = g_pSource2ModNatives->FindScriptForward(name);
+        ISource2ModScriptForward* forward = g_pSource2ModNatives->FindScriptForward(pszName);
         if (forward && forward->GetFunctionCount() > 0)
             forward->Call<void>(std::forward<A>(args)...);
     }
 }
 
-bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* error, size_t maxlen, bool late)
+bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* pszError, size_t nMaxlen, bool bLate)
 {
     SOURCE2MOD_SAVEVARS();
 
     if (!g_pSource2ModNatives || !g_pSource2ModHooks || !g_pSource2ModClients)
     {
-        if (error && maxlen)
-            g_pSource2ModAPI->Format(error, maxlen, "the core is missing an interface this plugin needs (natives, hooks, clients): update Source2Mod");
+        if (pszError && nMaxlen)
+            g_pSource2ModAPI->Format(pszError, nMaxlen, "the core is missing an interface this plugin needs (natives, hooks, clients): update Source2Mod");
         return false;
     }
 
@@ -71,7 +71,7 @@ bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* error, size_t maxlen, boo
     g_pSource2ModHooks->Hook(HookPoint::GameServerSteamAPIDeactivated, HookTarget::All(), { this, &SteamWorksPlugin::OnDeactivated });
 
     g_pGCManager = new GCManager();
-    if (!g_pGCManager->Init(error, maxlen))
+    if (!g_pGCManager->Init(pszError, nMaxlen))
     {
         delete g_pGCManager;
         g_pGCManager = nullptr;
@@ -100,7 +100,7 @@ bool SteamWorksPlugin::Load(ISource2ModAPI* api, char* error, size_t maxlen, boo
     return true;
 }
 
-bool SteamWorksPlugin::Unload(char* error, size_t maxlen)
+bool SteamWorksPlugin::Unload(char* pszError, size_t nMaxlen)
 {
     UnregisterCallbacks();
     m_listeners.clear();
@@ -109,28 +109,28 @@ bool SteamWorksPlugin::Unload(char* error, size_t maxlen)
     return true;
 }
 
-void* SteamWorksPlugin::OnSource2ModQuery(const char* iface, int* ret)
+void* SteamWorksPlugin::OnSource2ModQuery(const char* pszIface, int* pRet)
 {
-    if (!iface)
+    if (!pszIface)
         return nullptr;
 
-    if (!strcmp(iface, STEAMWORKS_INTERFACE_VERSION))
+    if (!strcmp(pszIface, STEAMWORKS_INTERFACE_VERSION))
     {
-        if (ret) *ret = SOURCE2MOD_IFACE_OK;
+        if (pRet) *pRet = SOURCE2MOD_IFACE_OK;
         return static_cast<ISteamWorks*>(this);
     }
 
-    if (ret) *ret = SOURCE2MOD_IFACE_FAILED;
+    if (pRet) *pRet = SOURCE2MOD_IFACE_FAILED;
     return nullptr;
 }
 
-void SteamWorksPlugin::OnPluginUnload(PluginId id, const char* name)
+void SteamWorksPlugin::OnPluginUnload(PluginId nId, const char* pszName)
 {
-    ForgetScript(id);
-    ForgetGeneratedCalls(id);
+    ForgetScript(nId);
+    ForgetGeneratedCalls(nId);
 }
 
-HookReturn<void> SteamWorksPlugin::LogOnAnonymousPre(FunctionContext& ctx, bool post)
+HookReturn<void> SteamWorksPlugin::LogOnAnonymousPre(FunctionContext& ctx, bool bPost)
 {
     ISource2ModScriptForward* forward = g_pSource2ModNatives->FindScriptForward("SteamWorks_TokenRequested");
     if (!forward || forward->GetFunctionCount() <= 0)
@@ -145,7 +145,7 @@ HookReturn<void> SteamWorksPlugin::LogOnAnonymousPre(FunctionContext& ctx, bool 
     return Action::Supersede;
 }
 
-HookReturn<void> SteamWorksPlugin::WasRestartRequestedPre(FunctionContext& ctx, bool post)
+HookReturn<void> SteamWorksPlugin::WasRestartRequestedPre(FunctionContext& ctx, bool bPost)
 {
     if (!ctx.CallOriginal<bool>())
     {
@@ -159,13 +159,13 @@ HookReturn<void> SteamWorksPlugin::WasRestartRequestedPre(FunctionContext& ctx, 
     return Action::Supersede;
 }
 
-HookReturn<void> SteamWorksPlugin::OnActivated(EmptyContext& ctx, bool post)
+HookReturn<void> SteamWorksPlugin::OnActivated(EmptyContext& ctx, bool bPost)
 {
     RegisterCallbacks();
     return Action::Ignore;
 }
 
-HookReturn<void> SteamWorksPlugin::OnDeactivated(EmptyContext& ctx, bool post)
+HookReturn<void> SteamWorksPlugin::OnDeactivated(EmptyContext& ctx, bool bPost)
 {
     UnregisterCallbacks();
     return Action::Ignore;
@@ -225,57 +225,57 @@ void SteamWorksPlugin::OnServersConnected(SteamServersConnected_t*)
     Fire("SteamWorks_SteamServersConnected");
 }
 
-void SteamWorksPlugin::OnServersConnectFailure(SteamServerConnectFailure_t* param)
+void SteamWorksPlugin::OnServersConnectFailure(SteamServerConnectFailure_t* pParam)
 {
     for (ISteamWorksListener* listener : m_listeners)
-        listener->OnSteamServersConnectFailure(param->m_eResult);
-    Fire("SteamWorks_SteamServersConnectFailure", static_cast<int>(param->m_eResult));
+        listener->OnSteamServersConnectFailure(pParam->m_eResult);
+    Fire("SteamWorks_SteamServersConnectFailure", static_cast<int>(pParam->m_eResult));
 }
 
-void SteamWorksPlugin::OnServersDisconnected(SteamServersDisconnected_t* param)
+void SteamWorksPlugin::OnServersDisconnected(SteamServersDisconnected_t* pParam)
 {
     for (ISteamWorksListener* listener : m_listeners)
-        listener->OnSteamServersDisconnected(param->m_eResult);
-    Fire("SteamWorks_SteamServersDisconnected", static_cast<int>(param->m_eResult));
+        listener->OnSteamServersDisconnected(pParam->m_eResult);
+    Fire("SteamWorks_SteamServersDisconnected", static_cast<int>(pParam->m_eResult));
 }
 
-void SteamWorksPlugin::OnValidateTicket(ValidateAuthTicketResponse_t* param)
+void SteamWorksPlugin::OnValidateTicket(ValidateAuthTicketResponse_t* pParam)
 {
-    if (param->m_eAuthSessionResponse != k_EAuthSessionResponseOK)
+    if (pParam->m_eAuthSessionResponse != k_EAuthSessionResponseOK)
         return;
 
-    m_owners[param->m_SteamID.GetAccountID()] = param->m_OwnerSteamID.GetAccountID();
+    m_owners[pParam->m_SteamID.GetAccountID()] = pParam->m_OwnerSteamID.GetAccountID();
 
     for (ISteamWorksListener* listener : m_listeners)
-        listener->OnValidateClient(param->m_OwnerSteamID, param->m_SteamID);
+        listener->OnValidateClient(pParam->m_OwnerSteamID, pParam->m_SteamID);
 
-    const int owner = static_cast<int>(param->m_OwnerSteamID.GetAccountID());
-    const int user = static_cast<int>(param->m_SteamID.GetAccountID());
+    const int owner = static_cast<int>(pParam->m_OwnerSteamID.GetAccountID());
+    const int user = static_cast<int>(pParam->m_SteamID.GetAccountID());
     Fire("SW_OnValidateClient", owner, user);
     Fire("SteamWorks_OnValidateClient", owner, user);
 }
 
-void SteamWorksPlugin::OnGroupStatus(GSClientGroupStatus_t* param)
+void SteamWorksPlugin::OnGroupStatus(GSClientGroupStatus_t* pParam)
 {
     for (ISteamWorksListener* listener : m_listeners)
-        listener->OnClientGroupStatus(param->m_SteamIDUser, param->m_SteamIDGroup, param->m_bMember, param->m_bOfficer);
-    Fire("SteamWorks_OnClientGroupStatus", static_cast<int>(param->m_SteamIDUser.GetAccountID()), static_cast<int>(param->m_SteamIDGroup.GetAccountID()),
-         param->m_bMember, param->m_bOfficer);
+        listener->OnClientGroupStatus(pParam->m_SteamIDUser, pParam->m_SteamIDGroup, pParam->m_bMember, pParam->m_bOfficer);
+    Fire("SteamWorks_OnClientGroupStatus", static_cast<int>(pParam->m_SteamIDUser.GetAccountID()), static_cast<int>(pParam->m_SteamIDGroup.GetAccountID()),
+         pParam->m_bMember, pParam->m_bOfficer);
 }
 
-void SteamWorksPlugin::OnStatsReceived(GSStatsReceived_t* param)
+void SteamWorksPlugin::OnStatsReceived(GSStatsReceived_t* pParam)
 {
-    Fire("SteamWorks_OnUserStatsReceived", static_cast<int>(param->m_steamIDUser.GetAccountID()), static_cast<int>(param->m_eResult));
+    Fire("SteamWorks_OnUserStatsReceived", static_cast<int>(pParam->m_steamIDUser.GetAccountID()), static_cast<int>(pParam->m_eResult));
 }
 
-void SteamWorksPlugin::OnStatsStored(GSStatsStored_t* param)
+void SteamWorksPlugin::OnStatsStored(GSStatsStored_t* pParam)
 {
-    Fire("SteamWorks_OnUserStatsStored", static_cast<int>(param->m_steamIDUser.GetAccountID()), static_cast<int>(param->m_eResult));
+    Fire("SteamWorks_OnUserStatsStored", static_cast<int>(pParam->m_steamIDUser.GetAccountID()), static_cast<int>(pParam->m_eResult));
 }
 
-void SteamWorksPlugin::OnStatsUnloaded(GSStatsUnloaded_t* param)
+void SteamWorksPlugin::OnStatsUnloaded(GSStatsUnloaded_t* pParam)
 {
-    Fire("SteamWorks_OnUserStatsUnloaded", static_cast<int>(param->m_steamIDUser.GetAccountID()));
+    Fire("SteamWorks_OnUserStatsUnloaded", static_cast<int>(pParam->m_steamIDUser.GetAccountID()));
 }
 
 bool SteamWorksPlugin::IsLoaded() const
@@ -338,22 +338,22 @@ ISteamGameCoordinator* SteamWorksPlugin::GameCoordinator()
     return g_pGCManager->GetGC();
 }
 
-bool SteamWorksPlugin::InjectGCMessage(uint32 msgType, const void* data, uint32 size)
+bool SteamWorksPlugin::InjectGCMessage(uint32 nMsgType, const void* pData, uint32 nSize)
 {
-    return g_pGCManager->SendRaw(msgType, std::string(static_cast<const char*>(data), size));
+    return g_pGCManager->SendRaw(nMsgType, std::string(static_cast<const char*>(pData), nSize));
 }
 
-bool SteamWorksPlugin::SendGCMessage(uint32_t eMsg, const void* body, size_t size, void (*onDelivered)(void*), void* context)
+bool SteamWorksPlugin::SendGCMessage(uint32_t nMsg, const void* pBody, size_t nSize, void (*pfnOnDelivered)(void*), void* pContext)
 {
     std::function<void()> done;
-    if (onDelivered)
-        done = [onDelivered, context]() { onDelivered(context); };
-    return g_pGCManager->Send(eMsg, body, size, std::move(done));
+    if (pfnOnDelivered)
+        done = [pfnOnDelivered, pContext]() { pfnOnDelivered(pContext); };
+    return g_pGCManager->Send(nMsg, pBody, nSize, std::move(done));
 }
 
-void SteamWorksPlugin::AfterGCQueued(void (*fn)(void*), void* context)
+void SteamWorksPlugin::AfterGCQueued(void (*pfnFn)(void*), void* pContext)
 {
-    g_pGCManager->AfterQueued([fn, context]() { fn(context); });
+    g_pGCManager->AfterQueued([pfnFn, pContext]() { pfnFn(pContext); });
 }
 
 bool SteamWorksPlugin::HasGCSession() const
@@ -361,24 +361,24 @@ bool SteamWorksPlugin::HasGCSession() const
     return g_pGCManager->HasSession();
 }
 
-void SteamWorksPlugin::AddListener(ISteamWorksListener* listener)
+void SteamWorksPlugin::AddListener(ISteamWorksListener* pListener)
 {
-    if (listener && std::find(m_listeners.begin(), m_listeners.end(), listener) == m_listeners.end())
+    if (pListener && std::find(m_listeners.begin(), m_listeners.end(), pListener) == m_listeners.end())
     {
-        m_listeners.push_back(listener);
-        g_pGCManager->AddListener(listener);
+        m_listeners.push_back(pListener);
+        g_pGCManager->AddListener(pListener);
     }
 }
 
-void SteamWorksPlugin::RemoveListener(ISteamWorksListener* listener)
+void SteamWorksPlugin::RemoveListener(ISteamWorksListener* pListener)
 {
-    std::erase(m_listeners, listener);
-    g_pGCManager->RemoveListener(listener);
+    std::erase(m_listeners, pListener);
+    g_pGCManager->RemoveListener(pListener);
 }
 
-uint32 SteamWorksPlugin::OwnerOf(uint32 accountId) const
+uint32 SteamWorksPlugin::OwnerOf(uint32 nAccountId) const
 {
-    const auto it = m_owners.find(accountId);
+    const auto it = m_owners.find(nAccountId);
     return it != m_owners.end() ? it->second : 0;
 }
 

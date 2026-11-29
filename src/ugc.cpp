@@ -44,14 +44,14 @@
 
 using namespace SourcePawn;
 
-void ForgetGCScript(PluginId id);
+void ForgetGCScript(PluginId nId);
 
 namespace
 {
-    PublishedFileId_t ItemId(IPluginContext* ctx, cell_t addr)
+    PublishedFileId_t ItemId(IPluginContext* pCtx, cell_t nAddr)
     {
         char* s = nullptr;
-        return ctx->LocalToString(addr, &s) == SP_ERROR_NONE && s ? std::strtoull(s, nullptr, 10) : 0;
+        return pCtx->LocalToString(nAddr, &s) == SP_ERROR_NONE && s ? std::strtoull(s, nullptr, 10) : 0;
     }
 
     struct DetailsQuery
@@ -62,21 +62,21 @@ namespace
         PublishedFileId_t item;
         CCallResult<DetailsQuery, SteamUGCQueryCompleted_t> result;
 
-        void OnResult(SteamUGCQueryCompleted_t* param, bool failure);
+        void OnResult(SteamUGCQueryCompleted_t* pParam, bool bFailure);
     };
 
     std::vector<std::unique_ptr<DetailsQuery>> g_queries;
 
-    void DetailsQuery::OnResult(SteamUGCQueryCompleted_t* param, bool failure)
+    void DetailsQuery::OnResult(SteamUGCQueryCompleted_t* pParam, bool bFailure)
     {
         ISteamUGC* ugc = SteamGameServerUGC();
         SteamUGCDetails_t details{};
-        const bool found = !failure && ugc && param->m_eResult == k_EResultOK && param->m_unNumResultsReturned > 0 && ugc->GetQueryUGCResult(param->m_handle, 0, &details);
+        const bool found = !bFailure && ugc && pParam->m_eResult == k_EResultOK && pParam->m_unNumResultsReturned > 0 && ugc->GetQueryUGCResult(pParam->m_handle, 0, &details);
         if (ugc)
-            ugc->ReleaseQueryUGCRequest(param->m_handle);
+            ugc->ReleaseQueryUGCRequest(pParam->m_handle);
 
         const std::string id = std::to_string(item);
-        const EResult code = failure ? k_EResultFail : found ? details.m_eResult : param->m_eResult;
+        const EResult code = bFailure ? k_EResultFail : found ? details.m_eResult : pParam->m_eResult;
         fn->PushString(id.c_str());
         fn->PushCell(code);
         fn->PushString(found ? details.m_rgchTitle : "");
@@ -89,13 +89,13 @@ namespace
     }
 
     // QueryItemDetails(item, callback, data)
-    cell_t N_QueryItemDetails(IPluginContext* ctx, const cell_t* params)
+    cell_t N_QueryItemDetails(IPluginContext* pCtx, const cell_t* pParams)
     {
         ISteamUGC* ugc = SteamGameServerUGC();
-        IPluginFunction* fn = ctx->GetFunctionById(static_cast<funcid_t>(params[2]));
+        IPluginFunction* fn = pCtx->GetFunctionById(static_cast<funcid_t>(pParams[2]));
         if (!ugc || !fn)
             return 0;
-        PublishedFileId_t item = ItemId(ctx, params[1]);
+        PublishedFileId_t item = ItemId(pCtx, pParams[1]);
         const UGCQueryHandle_t query = ugc->CreateQueryUGCDetailsRequest(&item, 1);
         if (query == k_UGCQueryHandleInvalid)
             return 0;
@@ -106,9 +106,9 @@ namespace
             return 0;
         }
         auto entry = std::make_unique<DetailsQuery>();
-        entry->owner = g_pSource2ModNatives->GetScriptPlugin(ctx);
+        entry->owner = g_pSource2ModNatives->GetScriptPlugin(pCtx);
         entry->fn = fn;
-        entry->data = params[0] >= 3 ? params[3] : 0;
+        entry->data = pParams[0] >= 3 ? pParams[3] : 0;
         entry->item = item;
         entry->result.SetGameserverFlag();
         entry->result.Set(call, entry.get(), &DetailsQuery::OnResult);
@@ -125,11 +125,11 @@ namespace
     {
         CCallbackManual<Downloads, DownloadItemResult_t, true> callback;
 
-        void OnDownloaded(DownloadItemResult_t* param)
+        void OnDownloaded(DownloadItemResult_t* pParam)
         {
             ISource2ModScriptForward* forward = g_pSource2ModNatives->FindScriptForward("SteamWorks_OnWorkshopItemDownloaded");
             if (forward && forward->GetFunctionCount() > 0)
-                forward->Call<void>(std::to_string(param->m_nPublishedFileId), static_cast<int>(param->m_eResult));
+                forward->Call<void>(std::to_string(pParam->m_nPublishedFileId), static_cast<int>(pParam->m_eResult));
         }
     };
 
@@ -159,8 +159,8 @@ void UnregisterUGCCallbacks()
     g_queries.clear();
 }
 
-void ForgetScript(PluginId id)
+void ForgetScript(PluginId nId)
 {
-    ForgetGCScript(id);
-    std::erase_if(g_queries, [id](const auto& q) { return q->owner == id; });
+    ForgetGCScript(nId);
+    std::erase_if(g_queries, [nId](const auto& q) { return q->owner == nId; });
 }
