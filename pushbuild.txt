@@ -11,3 +11,4 @@ steamworks.inc holds only what the generated includes do not: Steam forwards, St
 A README that says what the plugin offers, how to use it from scripts and C++, and what is not yet tried with a real client.
 Rebuilt for Source2Mod plugin API 10.
 CS2 14197 (2026-11-11): rebuilt against the new net message layout (s2sdk) -- the old build calls the removed INetworkMessageInternal virtuals.
+Rebuilt against the current Source2Mod SDK: the player-lookup factories (FromSlot / FromUserId / FromSteamId / FromPawn) are on CBasePlayerController now, and on core v1.0.77 / v1.0.78 the previous build's calls to them did nothing ("this core has no CCSPlayerController::FromSlot(CPlayerSlot)"). No source change. Needs core v1.0.77 or newer.
